@@ -16,6 +16,7 @@ const dummyFile = path.join(repoRoot, 'index.js');
 describe('Local Indexer MVP E2E', () => {
   let handlers: ToolHandlers;
   let client: DatabaseClient;
+  let originalFetch: typeof fetch;
 
   beforeAll(() => {
     // Setup dummy test fixture dynamically
@@ -23,6 +24,55 @@ describe('Local Indexer MVP E2E', () => {
       fs.mkdirSync(gitDir, { recursive: true });
     }
     fs.writeFileSync(dummyFile, 'const test = 1;');
+
+    // Mock global.fetch for GitNexus HTTP integration
+    originalFetch = global.fetch;
+    global.fetch = jest.fn((url, options) => {
+      const urlStr = url.toString();
+      if (urlStr.endsWith('/api/index/jobs')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            job_id: 'mock-job-id',
+            status: 'succeeded',
+            submitted_at: new Date().toISOString()
+          })
+        } as Response);
+      }
+      if (urlStr.endsWith('/api/search')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            results: [{
+              repository: 'mock-repo',
+              file_path: 'src/mock.ts',
+              chunk_text: `// Mock evidence for query\nfunction mock() {}`,
+              score: 0.95,
+              retrieval_method: 'semantic'
+            }],
+            query_id: 'mock-query-id',
+            truncated: false,
+            metadata: {}
+          })
+        } as Response);
+      }
+      if (urlStr.endsWith('/api/search/symbols')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            results: [{
+              repository: 'mock-repo',
+              file_path: 'src/mock.ts',
+              symbol_name: 'mock',
+              symbol_kind: 'function',
+              chunk_text: `function mock() {}`,
+              score: 0.99
+            }]
+          })
+        } as Response);
+      }
+      return Promise.reject(new Error(`Unhandled mock URL: ${urlStr}`));
+    });
 
     // Init app
     client = new DatabaseClient(':memory:');
@@ -37,6 +87,7 @@ describe('Local Indexer MVP E2E', () => {
   });
 
   afterAll(() => {
+    global.fetch = originalFetch;
     client.getDb().close();
     if (fs.existsSync(fixtureRoot)) {
       fs.rmSync(fixtureRoot, { recursive: true, force: true });
