@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local-indexer/mcp/get-symbol-context",
+  "title": "GetSymbolContextRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["symbol_name"],
+  "properties": {
+    "symbol_name": { "type": "string", "minLength": 1 },
+    "repo_filters": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "language_filters": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "include_related_symbols": { "type": "boolean", "default": true },
+    "max_results": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+  },
+  "$defs": {
+    "WarningItem": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "ErrorItem": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "required": ["repository", "file_path", "excerpt", "score", "retrieval_method"],
+      "properties": {
+        "repository": { "type": "string" },
+        "file_path": { "type": "string" },
+        "symbol_name": { "type": "string" },
+        "start_line": { "type": "integer" },
+        "end_line": { "type": "integer" },
+        "excerpt": { "type": "string" },
+        "score": { "type": "number" },
+        "retrieval_method": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "required": ["status", "request_id", "timestamp", "data", "warnings", "errors", "meta"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "error"] },
+        "request_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "data": {
+          "type": "object",
+          "required": ["symbol_name", "matches", "citations"],
+          "properties": {
+            "symbol_name": { "type": "string" },
+            "matches": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+            "related_files": { "type": "array", "items": { "type": "string" } },
+            "usage_hints": { "type": "array", "items": { "type": "string" } },
+            "summary": { "type": "string" },
+            "citations": { "type": "array", "items": { "$ref": "#/$defs/Citation" } }
+          },
+          "additionalProperties": true
+        },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningItem" } },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/ErrorItem" } },
+        "meta": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local-indexer/mcp/summarize-repository",
+  "title": "SummarizeRepositoryRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "repository_id": { "type": "string", "minLength": 1 },
+    "repository_path": { "type": "string", "minLength": 1 },
+    "include_entrypoints": { "type": "boolean", "default": true },
+    "include_dependencies": { "type": "boolean", "default": true }
+  },
+  "oneOf": [
+    { "required": ["repository_id"] },
+    { "required": ["repository_path"] }
+  ],
+  "$defs": {
+    "WarningItem": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "ErrorItem": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "required": ["repository", "file_path", "excerpt", "score", "retrieval_method"],
+      "properties": {
+        "repository": { "type": "string" },
+        "file_path": { "type": "string" },
+        "symbol_name": { "type": "string" },
+        "start_line": { "type": "integer" },
+        "end_line": { "type": "integer" },
+        "excerpt": { "type": "string" },
+        "score": { "type": "number" },
+        "retrieval_method": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "required": ["status", "request_id", "timestamp", "data", "warnings", "errors", "meta"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "error"] },
+        "request_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "data": {
+          "type": "object",
+          "required": ["repository", "summary", "citations"],
+          "properties": {
+            "repository": { "type": "string" },
+            "summary": { "type": "string" },
+            "important_directories": { "type": "array", "items": { "type": "string" } },
+            "main_entrypoints": { "type": "array", "items": { "type": "string" } },
+            "dependencies": { "type": "array", "items": { "type": "string" } },
+            "service_boundaries": { "type": "array", "items": { "type": "string" } },
+            "citations": { "type": "array", "items": { "$ref": "#/$defs/Citation" } }
+          },
+          "additionalProperties": true
+        },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningItem" } },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/ErrorItem" } },
+        "meta": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}

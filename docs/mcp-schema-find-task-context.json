@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local-indexer/mcp/find-task-context",
+  "title": "FindTaskContextRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task"],
+  "properties": {
+    "task": { "type": "string", "minLength": 1 },
+    "repo_filters": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "language_filters": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "service_filters": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "max_evidence": { "type": "integer", "minimum": 1, "maximum": 200, "default": 30 },
+    "max_response_tokens": { "type": "integer", "minimum": 128, "maximum": 16000, "default": 2048 },
+    "include_raw_evidence": { "type": "boolean", "default": false },
+    "compression_mode": {
+      "type": "string",
+      "enum": ["compact", "balanced", "detailed"],
+      "default": "balanced"
+    }
+  },
+  "$defs": {
+    "WarningItem": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "ErrorItem": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "required": ["repository", "file_path", "excerpt", "score", "retrieval_method"],
+      "properties": {
+        "repository": { "type": "string" },
+        "file_path": { "type": "string" },
+        "symbol_name": { "type": "string" },
+        "start_line": { "type": "integer" },
+        "end_line": { "type": "integer" },
+        "excerpt": { "type": "string" },
+        "score": { "type": "number" },
+        "retrieval_method": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "required": ["status", "request_id", "timestamp", "data", "warnings", "errors", "meta"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "error"] },
+        "request_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "data": {
+          "type": "object",
+          "required": ["task_interpretation", "summary", "citations", "confidence_score"],
+          "properties": {
+            "task_interpretation": { "type": "string" },
+            "summary": { "type": "string" },
+            "top_components": { "type": "array", "items": { "type": "string" } },
+            "relevant_repositories": { "type": "array", "items": { "type": "string" } },
+            "relevant_files": { "type": "array", "items": { "type": "string" } },
+            "relevant_symbols": { "type": "array", "items": { "type": "string" } },
+            "workflow_notes": { "type": "array", "items": { "type": "string" } },
+            "important_configs": { "type": "array", "items": { "type": "string" } },
+            "uncertainties": { "type": "array", "items": { "type": "string" } },
+            "suggested_follow_up_queries": { "type": "array", "items": { "type": "string" } },
+            "citations": { "type": "array", "items": { "$ref": "#/$defs/Citation" } },
+            "confidence_score": { "type": "number", "minimum": 0, "maximum": 1 },
+            "raw_evidence": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+          },
+          "additionalProperties": true
+        },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningItem" } },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/ErrorItem" } },
+        "meta": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}

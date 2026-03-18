@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local-indexer/mcp/index-workspace",
+  "title": "IndexWorkspaceRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "workspace_path": { "type": "string", "minLength": 1 },
+    "mode": { "type": "string", "enum": ["full", "incremental"], "default": "incremental" },
+    "repo_globs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": []
+    },
+    "force": { "type": "boolean", "default": false }
+  },
+  "$defs": {
+    "WarningItem": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "ErrorItem": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "RepositoryStatusItem": {
+      "type": "object",
+      "required": ["repository_id", "name", "path", "status"],
+      "properties": {
+        "repository_id": { "type": "string" },
+        "name": { "type": "string" },
+        "path": { "type": "string" },
+        "status": { "type": "string" },
+        "job_id": { "type": "string" },
+        "indexed_revision": { "type": "string" },
+        "warning": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "required": ["status", "request_id", "timestamp", "data", "warnings", "errors", "meta"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "error"] },
+        "request_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "data": {
+          "type": "object",
+          "required": ["repositories"],
+          "properties": {
+            "repositories": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/RepositoryStatusItem" }
+            }
+          },
+          "additionalProperties": true
+        },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningItem" } },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/ErrorItem" } },
+        "meta": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}

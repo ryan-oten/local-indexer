@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local-indexer/mcp/trace-workflow",
+  "title": "TraceWorkflowRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["workflow_query"],
+  "properties": {
+    "workflow_query": { "type": "string", "minLength": 1 },
+    "repo_filters": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "entrypoint_hint": { "type": "string" },
+    "depth": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3 },
+    "include_configs": { "type": "boolean", "default": true },
+    "include_tests": { "type": "boolean", "default": false }
+  },
+  "$defs": {
+    "WarningItem": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "ErrorItem": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "required": ["repository", "file_path", "excerpt", "score", "retrieval_method"],
+      "properties": {
+        "repository": { "type": "string" },
+        "file_path": { "type": "string" },
+        "symbol_name": { "type": "string" },
+        "start_line": { "type": "integer" },
+        "end_line": { "type": "integer" },
+        "excerpt": { "type": "string" },
+        "score": { "type": "number" },
+        "retrieval_method": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "required": ["status", "request_id", "timestamp", "data", "warnings", "errors", "meta"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "error"] },
+        "request_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "data": {
+          "type": "object",
+          "required": ["workflow_query", "workflow_steps", "citations"],
+          "properties": {
+            "workflow_query": { "type": "string" },
+            "likely_entrypoints": { "type": "array", "items": { "type": "string" } },
+            "workflow_steps": { "type": "array", "items": { "type": "string" } },
+            "involved_repositories": { "type": "array", "items": { "type": "string" } },
+            "involved_files": { "type": "array", "items": { "type": "string" } },
+            "involved_symbols": { "type": "array", "items": { "type": "string" } },
+            "config_notes": { "type": "array", "items": { "type": "string" } },
+            "uncertainties": { "type": "array", "items": { "type": "string" } },
+            "citations": { "type": "array", "items": { "$ref": "#/$defs/Citation" } }
+          },
+          "additionalProperties": true
+        },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningItem" } },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/ErrorItem" } },
+        "meta": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}

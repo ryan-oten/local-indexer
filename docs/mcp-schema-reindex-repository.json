@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "local-indexer/mcp/reindex-repository",
+  "title": "ReindexRepositoryRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "repository_id": { "type": "string", "minLength": 1 },
+    "repository_path": { "type": "string", "minLength": 1 },
+    "mode": { "type": "string", "enum": ["full", "incremental"], "default": "incremental" },
+    "force": { "type": "boolean", "default": false }
+  },
+  "oneOf": [
+    { "required": ["repository_id"] },
+    { "required": ["repository_path"] }
+  ],
+  "$defs": {
+    "WarningItem": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "ErrorItem": {
+      "type": "object",
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "details": {}
+      },
+      "additionalProperties": false
+    },
+    "Response": {
+      "type": "object",
+      "required": ["status", "request_id", "timestamp", "data", "warnings", "errors", "meta"],
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "error"] },
+        "request_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "data": {
+          "type": "object",
+          "required": ["repository", "index_status"],
+          "properties": {
+            "repository": { "type": "object", "additionalProperties": true },
+            "index_status": { "type": "string" },
+            "previous_revision": { "type": "string" },
+            "job_id": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningItem" } },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/ErrorItem" } },
+        "meta": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}
